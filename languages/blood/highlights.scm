@@ -23,6 +23,7 @@
 
 [
   "namespace"
+  "as" ; legacy cast syntax
   "struct"
   "enum"
   "const"
@@ -174,3 +175,7 @@
 ;;; Punctuation
 ["(" ")" "[" "]" "{" "}"] @punctuation.bracket
 ["," ";" ":" "::" "."] @punctuation.delimiter
+
+; Named bindings in destructuring and loop headers
+[(let_member name: [(identifier) (raw_identifier)] @variable)
+ (loop_state name: [(identifier) (raw_identifier)] @variable)]

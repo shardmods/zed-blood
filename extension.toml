@@ -1,9 +1,9 @@
 id = "blood"
 name = "Blood"
-description = "Blood syntax highlighting, outline and native language server support"
-version = "0.2.0"
+description = "Blood with native LSP, completions, formatting, runnable tests and toolchain management."
+version = "0.3.0"
 schema_version = 1
-authors = ["Anomaly"]
+authors = ["Anomaly", "shardmods"]
 repository = "https://github.com/shardmods/zed-blood"
 
 [grammars.blood]
@@ -12,4 +12,8 @@ rev = "53868306130cb4039580b2d12bf9d57684f93ab8"
 
 [language_servers.blood]
 name = "Blood"
+languages = ["Blood"]
+
+[language_servers.blood-tools]
+name = "Blood Editor Tools"
 languages = ["Blood"]
