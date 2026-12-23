@@ -441,6 +441,7 @@ function calls(mask, items, limit) {
 let snippets = false,
   root;
 function handle(method, p = {}) {
+  if (method === "shutdown") return null;
   if (method === "initialize") {
     root = p.rootUri;
     snippets = !!p.capabilities?.textDocument?.completion?.completionItem?.snippetSupport;

@@ -75,3 +75,6 @@ test("standard library completions and signatures use the release index", () => 
   assert.ok(open("std.text.jo")("completion").items.some((i) => i.label === "join"));
   assert.equal(open("std.text.join(words, ")("signatureHelp").activeParameter, 1);
 });
+test("shutdown accepts null parameters", () => {
+  assert.equal(handle("shutdown", null), null);
+});

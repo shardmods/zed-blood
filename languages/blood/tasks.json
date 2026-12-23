@@ -68,6 +68,66 @@
   },
   {
     "show_command": false,
+    "label": "blood retry failed tests",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "command": "b=\"$BLOOD_EXECUTABLE\"\n[ -n \"$b\" ] || b=$(command -v blood || true)\nif [ -z \"$b\" ]; then\n    for p in \"${BLOOD_HOME:-$HOME/.blood}/bin/blood\" \"$HOME/.blood/bin/blood\" \"$HOME/.blood/default/blood\" \"$HOME/.local/blood/blood\" \"$HOME/.local/bin/blood\"; do\n        if [ -x \"$p\" ]; then b=$p; break; fi\n    done\nfi\nif [ -z \"$b\" ]; then\n    for d in \"${XDG_DATA_HOME:-$HOME/.local/share}/zed/extensions/work/blood\" \"$HOME/Library/Application Support/Zed/extensions/work/blood\"; do\n        if [ -f \"$d/active.txt\" ]; then\n            p=\"$d/$(cat \"$d/active.txt\")/blood\"\n            if [ -x \"$p\" ]; then b=$p; break; fi\n        fi\n    done\nfi\n[ -n \"$b\" ] || { echo 'Set BLOOD_EXECUTABLE or install Blood on PATH' >&2; exit 1; }\nexec \"$b\" test --failed"
+  },
+  {
+    "show_command": false,
+    "label": "blood preview lint fixes",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "command": "b=\"$BLOOD_EXECUTABLE\"\n[ -n \"$b\" ] || b=$(command -v blood || true)\nif [ -z \"$b\" ]; then\n    for p in \"${BLOOD_HOME:-$HOME/.blood}/bin/blood\" \"$HOME/.blood/bin/blood\" \"$HOME/.blood/default/blood\" \"$HOME/.local/blood/blood\" \"$HOME/.local/bin/blood\"; do\n        if [ -x \"$p\" ]; then b=$p; break; fi\n    done\nfi\nif [ -z \"$b\" ]; then\n    for d in \"${XDG_DATA_HOME:-$HOME/.local/share}/zed/extensions/work/blood\" \"$HOME/Library/Application Support/Zed/extensions/work/blood\"; do\n        if [ -f \"$d/active.txt\" ]; then\n            p=\"$d/$(cat \"$d/active.txt\")/blood\"\n            if [ -x \"$p\" ]; then b=$p; break; fi\n        fi\n    done\nfi\n[ -n \"$b\" ] || { echo 'Set BLOOD_EXECUTABLE or install Blood on PATH' >&2; exit 1; }\nexec \"$b\" lint --fix --dry-run \"./$file\"",
+    "env": {
+      "file": "$ZED_RELATIVE_FILE"
+    }
+  },
+  {
+    "show_command": false,
+    "label": "blood file outline",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "command": "b=\"$BLOOD_EXECUTABLE\"\n[ -n \"$b\" ] || b=$(command -v blood || true)\nif [ -z \"$b\" ]; then\n    for p in \"${BLOOD_HOME:-$HOME/.blood}/bin/blood\" \"$HOME/.blood/bin/blood\" \"$HOME/.blood/default/blood\" \"$HOME/.local/blood/blood\" \"$HOME/.local/bin/blood\"; do\n        if [ -x \"$p\" ]; then b=$p; break; fi\n    done\nfi\nif [ -z \"$b\" ]; then\n    for d in \"${XDG_DATA_HOME:-$HOME/.local/share}/zed/extensions/work/blood\" \"$HOME/Library/Application Support/Zed/extensions/work/blood\"; do\n        if [ -f \"$d/active.txt\" ]; then\n            p=\"$d/$(cat \"$d/active.txt\")/blood\"\n            if [ -x \"$p\" ]; then b=$p; break; fi\n        fi\n    done\nfi\n[ -n \"$b\" ] || { echo 'Set BLOOD_EXECUTABLE or install Blood on PATH' >&2; exit 1; }\nexec \"$b\" map --outline \"./$file\"",
+    "env": {
+      "file": "$ZED_RELATIVE_FILE"
+    }
+  },
+  {
+    "show_command": false,
+    "label": "blood file dependencies",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "command": "b=\"$BLOOD_EXECUTABLE\"\n[ -n \"$b\" ] || b=$(command -v blood || true)\nif [ -z \"$b\" ]; then\n    for p in \"${BLOOD_HOME:-$HOME/.blood}/bin/blood\" \"$HOME/.blood/bin/blood\" \"$HOME/.blood/default/blood\" \"$HOME/.local/blood/blood\" \"$HOME/.local/bin/blood\"; do\n        if [ -x \"$p\" ]; then b=$p; break; fi\n    done\nfi\nif [ -z \"$b\" ]; then\n    for d in \"${XDG_DATA_HOME:-$HOME/.local/share}/zed/extensions/work/blood\" \"$HOME/Library/Application Support/Zed/extensions/work/blood\"; do\n        if [ -f \"$d/active.txt\" ]; then\n            p=\"$d/$(cat \"$d/active.txt\")/blood\"\n            if [ -x \"$p\" ]; then b=$p; break; fi\n        fi\n    done\nfi\n[ -n \"$b\" ] || { echo 'Set BLOOD_EXECUTABLE or install Blood on PATH' >&2; exit 1; }\nexec \"$b\" map --deps \"./$file\"",
+    "env": {
+      "file": "$ZED_RELATIVE_FILE"
+    }
+  },
+  {
+    "show_command": false,
+    "label": "blood callers for selection",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "command": "b=\"$BLOOD_EXECUTABLE\"\n[ -n \"$b\" ] || b=$(command -v blood || true)\nif [ -z \"$b\" ]; then\n    for p in \"${BLOOD_HOME:-$HOME/.blood}/bin/blood\" \"$HOME/.blood/bin/blood\" \"$HOME/.blood/default/blood\" \"$HOME/.local/blood/blood\" \"$HOME/.local/bin/blood\"; do\n        if [ -x \"$p\" ]; then b=$p; break; fi\n    done\nfi\nif [ -z \"$b\" ]; then\n    for d in \"${XDG_DATA_HOME:-$HOME/.local/share}/zed/extensions/work/blood\" \"$HOME/Library/Application Support/Zed/extensions/work/blood\"; do\n        if [ -f \"$d/active.txt\" ]; then\n            p=\"$d/$(cat \"$d/active.txt\")/blood\"\n            if [ -x \"$p\" ]; then b=$p; break; fi\n        fi\n    done\nfi\n[ -n \"$b\" ] || { echo 'Set BLOOD_EXECUTABLE or install Blood on PATH' >&2; exit 1; }\nexec \"$b\" show --callers \"$symbol\"",
+    "env": {
+      "symbol": "$ZED_SELECTED_TEXT"
+    }
+  },
+  {
+    "show_command": false,
+    "label": "blood documentation for selection",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "command": "b=\"$BLOOD_EXECUTABLE\"\n[ -n \"$b\" ] || b=$(command -v blood || true)\nif [ -z \"$b\" ]; then\n    for p in \"${BLOOD_HOME:-$HOME/.blood}/bin/blood\" \"$HOME/.blood/bin/blood\" \"$HOME/.blood/default/blood\" \"$HOME/.local/blood/blood\" \"$HOME/.local/bin/blood\"; do\n        if [ -x \"$p\" ]; then b=$p; break; fi\n    done\nfi\nif [ -z \"$b\" ]; then\n    for d in \"${XDG_DATA_HOME:-$HOME/.local/share}/zed/extensions/work/blood\" \"$HOME/Library/Application Support/Zed/extensions/work/blood\"; do\n        if [ -f \"$d/active.txt\" ]; then\n            p=\"$d/$(cat \"$d/active.txt\")/blood\"\n            if [ -x \"$p\" ]; then b=$p; break; fi\n        fi\n    done\nfi\n[ -n \"$b\" ] || { echo 'Set BLOOD_EXECUTABLE or install Blood on PATH' >&2; exit 1; }\nexec \"$b\" show --sig --docs \"$symbol\"",
+    "env": {
+      "symbol": "$ZED_SELECTED_TEXT"
+    }
+  },
+  {
+    "show_command": false,
+    "label": "blood expanded code for selection",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "command": "b=\"$BLOOD_EXECUTABLE\"\n[ -n \"$b\" ] || b=$(command -v blood || true)\nif [ -z \"$b\" ]; then\n    for p in \"${BLOOD_HOME:-$HOME/.blood}/bin/blood\" \"$HOME/.blood/bin/blood\" \"$HOME/.blood/default/blood\" \"$HOME/.local/blood/blood\" \"$HOME/.local/bin/blood\"; do\n        if [ -x \"$p\" ]; then b=$p; break; fi\n    done\nfi\nif [ -z \"$b\" ]; then\n    for d in \"${XDG_DATA_HOME:-$HOME/.local/share}/zed/extensions/work/blood\" \"$HOME/Library/Application Support/Zed/extensions/work/blood\"; do\n        if [ -f \"$d/active.txt\" ]; then\n            p=\"$d/$(cat \"$d/active.txt\")/blood\"\n            if [ -x \"$p\" ]; then b=$p; break; fi\n        fi\n    done\nfi\n[ -n \"$b\" ] || { echo 'Set BLOOD_EXECUTABLE or install Blood on PATH' >&2; exit 1; }\nexec \"$b\" show --expanded \"$symbol\"",
+    "env": {
+      "symbol": "$ZED_SELECTED_TEXT"
+    }
+  },
+  {
+    "show_command": false,
     "label": "blood version",
     "cwd": "$ZED_WORKTREE_ROOT",
     "command": "b=\"$BLOOD_EXECUTABLE\"\n[ -n \"$b\" ] || b=$(command -v blood || true)\nif [ -z \"$b\" ]; then\n    for p in \"${BLOOD_HOME:-$HOME/.blood}/bin/blood\" \"$HOME/.blood/bin/blood\" \"$HOME/.blood/default/blood\" \"$HOME/.local/blood/blood\" \"$HOME/.local/bin/blood\"; do\n        if [ -x \"$p\" ]; then b=$p; break; fi\n    done\nfi\nif [ -z \"$b\" ]; then\n    for d in \"${XDG_DATA_HOME:-$HOME/.local/share}/zed/extensions/work/blood\" \"$HOME/Library/Application Support/Zed/extensions/work/blood\"; do\n        if [ -f \"$d/active.txt\" ]; then\n            p=\"$d/$(cat \"$d/active.txt\")/blood\"\n            if [ -x \"$p\" ]; then b=$p; break; fi\n        fi\n    done\nfi\n[ -n \"$b\" ] || { echo 'Set BLOOD_EXECUTABLE or install Blood on PATH' >&2; exit 1; }\nexec \"$b\" --version"

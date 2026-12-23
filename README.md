@@ -36,6 +36,7 @@ The formatter preserves line breaks, strings and comments, and declines unbalanc
 Run **task: spawn** in a Blood file and search for `blood`. Tasks use a POSIX shell and run at the worktree root.
 
 - Check, lint, build, build in release mode, run, benchmark, test the workspace or test the current file.
+- Select a qualified symbol such as `example.answer` to see callers, docs or expanded code. File tasks also show dependencies, outline and a read-only lint fix preview. Use **blood retry failed tests** after a failing run.
 - **blood version** and **blood toolchain list** show the active compiler and installed versions.
 - **blood toolchain install…** prompts for a release such as `0.0.19`. Installation support depends on the platform and Blood release.
 - **blood toolchain use…** writes a project pin. **blood toolchain default…** changes the user-wide default. Install the version first, then restart the language servers after switching.

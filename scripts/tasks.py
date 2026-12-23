@@ -42,6 +42,15 @@ for verb in ("check", "lint", "build", "build --release", "test", "bench", "run"
 add("test current file", 'test "./$file"', env={"file": "$ZED_RELATIVE_FILE"})
 add("test $ZED_CUSTOM_test_name", 'test "./$file" -k "$case_name" --exact',
     "blood-test", {"file": "$ZED_RELATIVE_FILE", "case_name": "$ZED_CUSTOM_test_name"})
+add("retry failed tests", "test --failed")
+for label, verb in (("preview lint fixes", "lint --fix --dry-run"),
+                    ("file outline", "map --outline"),
+                    ("file dependencies", "map --deps")):
+    add(label, verb + ' "./$file"', env={"file": "$ZED_RELATIVE_FILE"})
+for label, flag in (("callers", "--callers"), ("documentation", "--sig --docs"),
+                    ("expanded code", "--expanded")):
+    add(label + " for selection", 'show ' + flag + ' "$symbol"',
+        env={"symbol": "$ZED_SELECTED_TEXT"})
 add("version", "--version")
 add("toolchain list", "toolchain list")
 for verb in ("install", "use", "default"):
