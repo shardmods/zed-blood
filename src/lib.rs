@@ -76,6 +76,25 @@ impl zed::Extension for Blood {
         worktree: &zed::Worktree,
     ) -> zed::Result<zed::Command> {
         let mut env = worktree.shell_env();
+        // Keep both launchers in agreement about which server owns rename,
+        // completion and semantic tokens. A fork never changes the task CLI.
+        let fork = env
+            .iter()
+            .find(|(k, _)| k == "BLOOD_SHARIFHSN_LSP")
+            .map(|(_, v)| v)
+            .filter(|v| Path::new(v).is_absolute())
+            .and_then(|v| worktree.which(v));
+        env.retain(|(k, _)| k != "BLOOD_SHARIFHSN_LSP");
+        if let Some(command) = fork {
+            if id.as_ref() == "blood" {
+                return Ok(zed::Command {
+                    command,
+                    args: vec!["lsp".into()],
+                    env,
+                });
+            }
+            env.push(("BLOOD_SHARIFHSN_LSP".into(), command));
+        }
         if id.as_ref() == "blood-tools" {
             if let Some(path) = LspSettings::for_worktree("blood", worktree)?
                 .binary
