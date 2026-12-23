@@ -11,6 +11,17 @@ Open a Blood project, type `std.text.jo` for a completion with its signature, or
 
 Zed builds the extension and grammar. Editor Tools uses Node.js from PATH or Zed's managed Node runtime. No npm installation is required.
 
+## What's new in 0.4
+
+[Blood Editor Tools](https://github.com/shardmods/blood-editor-tools/tree/e8a1c935d2d9da0e661dca8c2109238e98348f85) ships with the extension. It runs alongside the native server.
+
+- Find references, highlight occurrences, explore direct calls in both directions, and jump to named types and explicit implementations. Each call site has its own range.
+- See semantic highlighting, declaration comments in completions, and inferred hints for simple constructors and calls. Format selected lines or rename a simple local. Rename declines ambiguous scopes.
+- Save to see compiler lint findings on matching declarations. Set `BLOOD_LINT_ON_SAVE=0` to opt out. Quick fixes can remove obsolete `let mut` syntax.
+- On Linux with GDB, choose **Blood: Debug to cursor (GDB)** from code actions. Confirm to build the nearest package, stop at the line and step through the stack using prompts. Requires a saved file, a simple relative path without spaces and a program that needs no stdin.
+
+Available commands depend on the editor's LSP client. The source index watches existing workspace folders and prioritizes open buffers. References, type hints and call hierarchy can miss complex expressions, aliases and dynamic dispatch. Use the compiler for validation.
+
 ## Editing
 
 | Feature | How to use it |
@@ -27,7 +38,7 @@ The Run button uses the project's configured entry point. Test names with interp
 
 ### How suggestions work
 
-The companion server (`blood-tools`) uses a source index and open buffers. It reads `share/skill/std.sig` when available in the discovered toolchain. The index scans up to 2,000 Blood files, skipping generated directories, hidden paths and files over 512 KiB on disk. Reopen a changed file or restart the server to refresh closed files. Completion and call hints are heuristic and may miss generic, shadowed or dynamically resolved symbols. The compiler remains authoritative.
+The companion server (`blood-tools`) uses a source index and open buffers. It reads `share/skill/std.sig` when available in the discovered toolchain. The index scans up to 2,000 Blood files, skipping generated directories, hidden paths and files over 512 KiB on disk. Restart the server after adding new directories. Completion and call hints are heuristic and may miss generic, shadowed or dynamically resolved symbols. The compiler remains authoritative.
 
 The formatter preserves line breaks, strings and comments, and declines unbalanced delimiters. It does not reflow long lines or validate types. Native formatting is tracked in [Blood #1166](https://github.com/anomalyco/blood/issues/1166). To use only native language features, set `languages.Blood.language_servers` to `["blood"]` in Zed settings.
 
