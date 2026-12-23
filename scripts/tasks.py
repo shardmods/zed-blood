@@ -30,6 +30,15 @@ tasks = []
 def add(label, args, tag=None, env=None, ask=False):
     task = dict(show_command=False, label="blood " + label, cwd="$ZED_WORKTREE_ROOT",
                 command=resolve + (prompt if ask else '') + 'exec "$b" ' + args)
+    if args.split()[0] in ("build", "run"):
+        task["env"] = {"file": "$ZED_RELATIVE_FILE"}
+        package = '''dir=$(dirname "./$file")
+while [ "$dir" != "." ] && [ "$dir" != "/" ]; do
+    if [ -f "$dir/package.blood" ]; then cd "$dir" || exit 1; break; fi
+    dir=$(dirname "$dir")
+done
+'''
+        task["command"] = resolve + package + 'exec "$b" ' + args
     if tag:
         task["tags"] = [tag]
     if env:

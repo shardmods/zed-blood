@@ -11,9 +11,16 @@ Open a Blood project, type `std.text.jo` for a completion with its signature, or
 
 Zed builds the extension and grammar. Editor Tools uses Node.js from PATH or Zed's managed Node runtime. No npm installation is required.
 
-## What's new in 0.4
+## What's new in 0.5
 
-[Blood Editor Tools](https://github.com/shardmods/blood-editor-tools/tree/e8a1c935d2d9da0e661dca8c2109238e98348f85) ships with the extension. It runs alongside the native server.
+[Blood Editor Tools](https://github.com/shardmods/blood-editor-tools/tree/bb8d9a92bce92ef1fc38f0d5f689e725e92fa4ca) ships with the extension. It runs alongside the native server.
+
+- Rename a function, constant or named type across files. The server checks closed files and unsaved buffers and refuses ambiguous edits. Review changes before saving. Dynamic dispatch, aliases and complex scopes can escape the source index.
+- Complete attributes, derive lists, types, service requirements, providers, failures, struct fields and typed enum variants.
+- Fix an entire `::` path at once, remove redundant derivations or add missing `len()` parentheses on known collection types. Select an expression to wrap it with `std.sys.Host`. Generate a test from a function and replace its intentionally failing assertion.
+- Run and Build select the nearest package for the active file.
+
+### Other editing tools
 
 - Find references, highlight occurrences, explore direct calls in both directions, and jump to named types and explicit implementations. Each call site has its own range.
 - See semantic highlighting, declaration comments in completions, and inferred hints for simple constructors and calls. Format selected lines or rename a simple local. Rename declines ambiguous scopes.
