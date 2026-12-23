@@ -1,7 +1,7 @@
 id = "blood"
 name = "Blood"
-description = "Syntax highlighting, bracket matching, indentation and outline for Blood"
-version = "0.1.0"
+description = "Blood syntax highlighting, outline and native language server support"
+version = "0.2.0"
 schema_version = 1
 authors = ["Anomaly"]
 repository = "https://github.com/shardmods/zed-blood"
@@ -9,3 +9,7 @@ repository = "https://github.com/shardmods/zed-blood"
 [grammars.blood]
 repository = "https://github.com/anomalyco/tree-sitter-blood"
 rev = "53868306130cb4039580b2d12bf9d57684f93ab8"
+
+[language_servers.blood]
+name = "Blood"
+languages = ["Blood"]
