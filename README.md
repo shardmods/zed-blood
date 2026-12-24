@@ -1,6 +1,6 @@
 # Blood for Zed
 
-Open a Blood project, type `std.text.jo` for a completion with its signature, or click the triangle beside a test to run just that case. The extension combines [Blood's official grammar](https://github.com/anomalyco/tree-sitter-blood) and `blood lsp` with a small editor helper for features missing from Blood 0.0.19.
+Open a Blood project, type `std.text.jo` for a completion with its signature, or click the triangle beside a test to run just that case. The extension combines [Blood's official grammar](https://github.com/anomalyco/tree-sitter-blood) and `blood lsp` with a small editor helper for completion, rename and other features alongside Blood 0.0.22.
 
 ## Install
 
@@ -15,22 +15,22 @@ Zed builds the extension and grammar. Editor Tools uses Node.js from PATH or Zed
 
 Official Blood remains the default. Set `"lsp": { "blood": { "settings": { "analyzer": true } } }` in Zed settings. Run **editor: restart language server**. Set it to false and restart the servers to switch back.
 
-On Linux x64, Apple Silicon and Windows x64, the first launch downloads [Blood Analyzer 0.1.2](https://github.com/sharifhsn/blood-analyzer/releases/tag/v0.1.2) with its matching standard library using curl and tar. The launcher checks the pinned SHA-256 before extraction. All three editors reuse the same versioned cache. Updates install automatically when an extension ships a newer pin. Offline mode (`BLOOD_OFFLINE=1`) and `BLOOD_AUTO_DOWNLOAD=0` allow cached copies only. Unsupported platforms and failed downloads fall back to official Blood. After a failed download, wait 30 seconds before restarting the servers to retry.
+On Linux x64, Apple Silicon and Windows x64, the first launch downloads [Blood Analyzer 0.1.3](https://github.com/sharifhsn/blood-analyzer/releases/tag/v0.1.3) with its matching standard library using curl and tar. The launcher checks the pinned SHA-256 before extraction. All three editors reuse the same versioned cache. Updates install automatically when an extension ships a newer pin. Offline mode (`BLOOD_OFFLINE=1`) and `BLOOD_AUTO_DOWNLOAD=0` allow cached copies only. Unsupported platforms and failed downloads fall back to official Blood. After a failed download, wait 30 seconds before restarting the servers to retry.
 
 - Hover over a function to inspect possible reads, mutations and returned borrows. Analyzer also adds inline summaries for up to 24 functions per inlay request. Set `BLOOD_OWNERSHIP_HINTS=0` to keep just the native hints. Missing data does not imply a function is pure.
-- Analyzer targets Blood 0.0.21. Editor Tools warns if the root manifest pins another version. Builds, tests and debugging still use official Blood. No project pins are changed.
+- Analyzer targets Blood 0.0.22. Editor Tools warns if the root manifest pins another version. Builds, tests and debugging still use official Blood. No project pins are changed.
 - Both modes defer workspace indexing until needed. Workspace symbol search adds fuzzy matches such as `mard` for `mark_all_read`. Open buffers take precedence over disk.
-- Windows x64 uses the [shardmods community build](https://github.com/shardmods/blood-editor-tools/releases/tag/analyzer-0.1.2-win.1) of Analyzer and its own standard library. The [build instructions](https://github.com/shardmods/blood-editor-tools/tree/main/windows) include source revisions and Wine tests. The official compiler stays separate. Windows needs system curl and tar. Linux and macOS continue to download upstream builds.
+- Windows x64 and Linux x64 (glibc 2.38+) use [community builds](https://github.com/shardmods/blood-editor-tools/releases/tag/analyzer-0.1.3-1) with two upstream fixes. Symbol lookups skip changed text when only an older snapshot is available, and Linux preserves literal backslashes in filenames. Apple Silicon uses the original upstream 0.1.3 build. [Build instructions and tests](https://github.com/shardmods/blood-editor-tools/tree/main/windows).
 
 For a local server, set `BLOOD_SHARIFHSN_LSP` to an absolute executable path. It overrides the toggle. Unset it and restart to resume normal selection. Leave `BLOOD_EXECUTABLE` pointing to official Blood.
 
 On startup, Editor Tools briefly launches the selected server without opening a project to check its capabilities. The tested fork takes over completion, signature help, type hints, rename, references, highlighting, semantic tokens and live lint. Its completion list replaces the companion’s suggestions and snippets. Formatting, call hierarchy, type and implementation navigation, custom rewrites and tasks stay available. Compiler-backed rename can refuse edits while the workspace has errors. If a custom executable fails to start, unset its override and restart.
 
-[Build the tested fork](https://github.com/shardmods/blood-editor-tools/tree/a9d99706ecfc006b53d8feb4b881032e69cf8bbf#build-the-tested-fork)
+[Build the tested fork](https://github.com/shardmods/blood-editor-tools/tree/34a8d17b108de3374b3c7126efb1fd46444b159d#build-the-tested-fork)
 
 ## Workspace editing
 
-[Blood Editor Tools](https://github.com/shardmods/blood-editor-tools/tree/a9d99706ecfc006b53d8feb4b881032e69cf8bbf) ships with the extension. It runs alongside the native server.
+[Blood Editor Tools](https://github.com/shardmods/blood-editor-tools/tree/34a8d17b108de3374b3c7126efb1fd46444b159d) ships with the extension. It runs alongside the native server.
 
 - Rename a function, constant or named type across files. The server checks closed files and unsaved buffers and refuses ambiguous edits. Review changes before saving. Dynamic dispatch, aliases and complex scopes can escape the source index.
 - Complete attributes, derive lists, types, service requirements, providers, failures, struct fields and typed enum variants.
@@ -73,7 +73,7 @@ Run **task: spawn** in a Blood file and search for `blood`. Tasks use a POSIX sh
 - Check, lint, build, build in release mode, run, benchmark, test the workspace or test the current file.
 - Select a qualified symbol such as `example.answer` to see callers, docs or expanded code. File tasks also show dependencies, outline and a read-only lint fix preview. Use **blood retry failed tests** after a failing run.
 - **blood version** and **blood toolchain list** show the active compiler and installed versions.
-- **blood toolchain install…** prompts for a release such as `0.0.19`. Installation support depends on the platform and Blood release.
+- **blood toolchain install…** prompts for a release such as `0.0.22`. Installation support depends on the platform and Blood release.
 - **blood toolchain use…** writes a project pin. **blood toolchain default…** changes the user-wide default. Install the version first, then restart the language servers after switching.
 
 ### Discovery and downloads

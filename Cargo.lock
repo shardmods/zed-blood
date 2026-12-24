@@ -768,7 +768,7 @@ dependencies = [
 
 [[package]]
 name = "zed-blood"
-version = "0.7.1"
+version = "0.7.2"
 dependencies = [
  "base64",
  "flate2",
