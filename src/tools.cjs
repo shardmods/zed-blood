@@ -5,7 +5,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { fileURLToPath, pathToFileURL } = require("node:url");
 const actions = null;
-const { compiler, forkServer, status } = ((module) => {
+const { compiler, forkServer, serverEnv, status } = ((module) => {
 "use strict";
 const fs = require("node:fs");
 const path = require("node:path");
@@ -29,6 +29,14 @@ const hashes = {
     "ece561cba7e403962b794c18a97057dcc3b27828a582c0c42405b3f896956fab",
 };
 function release(platform, official = false) {
+  if (!official && platform === "win32-x64")
+    return {
+      url: "https://github.com/shardmods/blood-editor-tools/releases/download/analyzer-0.1.2-win.1/blood-analyzer-win32-x64.zip",
+      hash: "7fe3e7e5bfac71a679ae5cf7720984e3161861e7a789842255ac443a7bdb6519",
+      dir: path.join(base, "analyzer", "win64-0.1.2-1"),
+      binary: "blood-analyzer.exe",
+      store: "std-store/sysroot.k2",
+    };
   if (official && platform === "win32-x64")
     return {
       url: `https://github.com/anomalyco/blood/releases/download/v${compilerVersion}/blood-${compilerVersion}-windows-x86_64.zip`,
@@ -77,6 +85,9 @@ function offline() {
   );
 }
 function run(command, args) {
+  // Windows searches the current project before PATH for bare executables.
+  if (process.platform === "win32")
+    command = path.join(process.env.SystemRoot, "System32", command + ".exe");
   const result = spawnSync(command, args, {
     timeout: 150000,
     windowsHide: true,
@@ -239,6 +250,17 @@ function compiler() {
   const version = versions(base)[0];
   return version ? path.join(base, "v" + version, exe) : null;
 }
+function serverEnv(bin) {
+  if (
+    process.platform !== "win32" ||
+    bin !== (analyzer && path.join(analyzer.dir, analyzer.binary))
+  )
+    return process.env;
+  return {
+    ...process.env,
+    BLOOD_STD_STORE: path.join(analyzer.dir, "std-store"),
+  };
+}
 function forkServer() {
   warning = undefined;
   managedAnalyzer = false;
@@ -248,6 +270,7 @@ function forkServer() {
   try {
     const bin = downloads.install(analyzer);
     const probe = spawnSync(bin, ["--version"], {
+      env: serverEnv(bin),
       timeout: 5000,
       windowsHide: true,
     });
@@ -266,7 +289,7 @@ function status() {
     version: managedAnalyzer ? downloads.compilerVersion : null,
   };
 }
-return {compiler, forkServer, status};})({});
+return {compiler, forkServer, serverEnv, status};})({});
 const docs = new Map(),
   index = new Map();
 const keywords =
@@ -887,6 +910,7 @@ function forkCapabilities() {
   });
   const result = require("node:child_process").spawnSync(bin, ["lsp"], {
     input: frames.join(""),
+    env: serverEnv(bin),
     timeout: 5000,
     maxBuffer: 1024 * 1024,
     windowsHide: true,

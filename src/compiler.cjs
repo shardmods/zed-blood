@@ -21,6 +21,14 @@ const hashes = {
     "ece561cba7e403962b794c18a97057dcc3b27828a582c0c42405b3f896956fab",
 };
 function release(platform, official = false) {
+  if (!official && platform === "win32-x64")
+    return {
+      url: "https://github.com/shardmods/blood-editor-tools/releases/download/analyzer-0.1.2-win.1/blood-analyzer-win32-x64.zip",
+      hash: "7fe3e7e5bfac71a679ae5cf7720984e3161861e7a789842255ac443a7bdb6519",
+      dir: path.join(base, "analyzer", "win64-0.1.2-1"),
+      binary: "blood-analyzer.exe",
+      store: "std-store/sysroot.k2",
+    };
   if (official && platform === "win32-x64")
     return {
       url: `https://github.com/anomalyco/blood/releases/download/v${compilerVersion}/blood-${compilerVersion}-windows-x86_64.zip`,
@@ -69,6 +77,9 @@ function offline() {
   );
 }
 function run(command, args) {
+  // Windows searches the current project before PATH for bare executables.
+  if (process.platform === "win32")
+    command = path.join(process.env.SystemRoot, "System32", command + ".exe");
   const result = spawnSync(command, args, {
     timeout: 150000,
     windowsHide: true,
@@ -231,6 +242,17 @@ function compiler() {
   const version = versions(base)[0];
   return version ? path.join(base, "v" + version, exe) : null;
 }
+function serverEnv(bin) {
+  if (
+    process.platform !== "win32" ||
+    bin !== (analyzer && path.join(analyzer.dir, analyzer.binary))
+  )
+    return process.env;
+  return {
+    ...process.env,
+    BLOOD_STD_STORE: path.join(analyzer.dir, "std-store"),
+  };
+}
 function forkServer() {
   warning = undefined;
   managedAnalyzer = false;
@@ -240,6 +262,7 @@ function forkServer() {
   try {
     const bin = downloads.install(analyzer);
     const probe = spawnSync(bin, ["--version"], {
+      env: serverEnv(bin),
       timeout: 5000,
       windowsHide: true,
     });
@@ -300,6 +323,7 @@ function native() {
   if (!bin) throw new Error("Install Blood or set BLOOD_EXECUTABLE");
   const hints = managedAnalyzer && process.env.BLOOD_OWNERSHIP_HINTS !== "0";
   const child = spawn(bin, args.length ? args : ["lsp"], {
+    env: fork ? serverEnv(fork) : process.env,
     stdio: hints ? ["pipe", "pipe", "inherit"] : "inherit",
   });
   if (hints) ((module) => {
@@ -467,4 +491,4 @@ return module.exports;})({exports:{}}).bridge(child);
   child.on("close", (code) => process.exit(code ?? 1));
 }
 if (require.main === module || typeof require.main === "undefined") native();
-module.exports = { compiler, versions, forkServer, status };
+module.exports = { compiler, versions, forkServer, serverEnv, status };

@@ -15,22 +15,22 @@ Zed builds the extension and grammar. Editor Tools uses Node.js from PATH or Zed
 
 Official Blood remains the default. Set `"lsp": { "blood": { "settings": { "analyzer": true } } }` in Zed settings. Run **editor: restart language server**. Set it to false and restart the servers to switch back.
 
-On Linux x64 and Apple Silicon, the first launch downloads [Blood Analyzer 0.1.2](https://github.com/sharifhsn/blood-analyzer/releases/tag/v0.1.2) with its matching standard library using curl and tar. The launcher checks the pinned SHA-256 before extraction. All three editors reuse the same versioned cache. Updates install automatically when an extension ships a newer pin. Offline mode (`BLOOD_OFFLINE=1`) and `BLOOD_AUTO_DOWNLOAD=0` allow cached copies only. Unsupported platforms and failed downloads fall back to official Blood. After a failed download, wait 30 seconds before restarting the servers to retry.
+On Linux x64, Apple Silicon and Windows x64, the first launch downloads [Blood Analyzer 0.1.2](https://github.com/sharifhsn/blood-analyzer/releases/tag/v0.1.2) with its matching standard library using curl and tar. The launcher checks the pinned SHA-256 before extraction. All three editors reuse the same versioned cache. Updates install automatically when an extension ships a newer pin. Offline mode (`BLOOD_OFFLINE=1`) and `BLOOD_AUTO_DOWNLOAD=0` allow cached copies only. Unsupported platforms and failed downloads fall back to official Blood. After a failed download, wait 30 seconds before restarting the servers to retry.
 
 - Hover over a function to inspect possible reads, mutations and returned borrows. Analyzer also adds inline summaries for up to 24 functions per inlay request. Set `BLOOD_OWNERSHIP_HINTS=0` to keep just the native hints. Missing data does not imply a function is pure.
 - Analyzer targets Blood 0.0.21. Editor Tools warns if the root manifest pins another version. Builds, tests and debugging still use official Blood. No project pins are changed.
 - Both modes defer workspace indexing until needed. Workspace symbol search adds fuzzy matches such as `mard` for `mark_all_read`. Open buffers take precedence over disk.
-- Windows x64 can download the experimental official Blood 0.0.21 ZIP using system curl and tar. Analyzer has no Windows package.
+- Windows x64 uses the [shardmods community build](https://github.com/shardmods/blood-editor-tools/releases/tag/analyzer-0.1.2-win.1) of Analyzer and its own standard library. The [build instructions](https://github.com/shardmods/blood-editor-tools/tree/main/windows) include source revisions and Wine tests. The official compiler stays separate. Windows needs system curl and tar. Linux and macOS continue to download upstream builds.
 
 For a local server, set `BLOOD_SHARIFHSN_LSP` to an absolute executable path. It overrides the toggle. Unset it and restart to resume normal selection. Leave `BLOOD_EXECUTABLE` pointing to official Blood.
 
 On startup, Editor Tools briefly launches the selected server without opening a project to check its capabilities. The tested fork takes over completion, signature help, type hints, rename, references, highlighting, semantic tokens and live lint. Its completion list replaces the companion’s suggestions and snippets. Formatting, call hierarchy, type and implementation navigation, custom rewrites and tasks stay available. Compiler-backed rename can refuse edits while the workspace has errors. If a custom executable fails to start, unset its override and restart.
 
-[Build the tested fork](https://github.com/shardmods/blood-editor-tools/tree/fdc850550756bc8094b005ca1d58b7bae8e1bf87#build-the-tested-fork)
+[Build the tested fork](https://github.com/shardmods/blood-editor-tools/tree/a9d99706ecfc006b53d8feb4b881032e69cf8bbf#build-the-tested-fork)
 
 ## Workspace editing
 
-[Blood Editor Tools](https://github.com/shardmods/blood-editor-tools/tree/fdc850550756bc8094b005ca1d58b7bae8e1bf87) ships with the extension. It runs alongside the native server.
+[Blood Editor Tools](https://github.com/shardmods/blood-editor-tools/tree/a9d99706ecfc006b53d8feb4b881032e69cf8bbf) ships with the extension. It runs alongside the native server.
 
 - Rename a function, constant or named type across files. The server checks closed files and unsaved buffers and refuses ambiguous edits. Review changes before saving. Dynamic dispatch, aliases and complex scopes can escape the source index.
 - Complete attributes, derive lists, types, service requirements, providers, failures, struct fields and typed enum variants.
