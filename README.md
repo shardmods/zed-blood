@@ -11,19 +11,26 @@ Open a Blood project, type `std.text.jo` for a completion with its signature, or
 
 Zed builds the extension and grammar. Editor Tools uses Node.js from PATH or Zed's managed Node runtime. No npm installation is required.
 
-## Optional compiler-backed editing in 0.6
+## Optional Blood Analyzer in 0.7
 
-The default is the official Blood compiler. To try [sharifhsn’s fork](https://github.com/sharifhsn/blood/tree/eb51787992f2a3802b2a2dc2713df56bf545bb61), set **BLOOD_SHARIFHSN_LSP** to the absolute path of a trusted local fork executable in the environment that starts the editor. Fully quit and reopen the editor. Leave `BLOOD_EXECUTABLE` pointing to the regular compiler. Unset `BLOOD_SHARIFHSN_LSP` and restart to switch back.
+Official Blood remains the default. Set `"lsp": { "blood": { "settings": { "analyzer": true } } }` in Zed settings. Run **editor: restart language server**. Set it to false and restart the servers to switch back.
 
-Only the language server uses the fork. Builds, tests, debugging and toolchain commands keep their normal compiler. Nothing downloads the fork or changes project pins. An absent, relative or missing path leaves the default selection in place.
+On Linux x64 and Apple Silicon, the first launch downloads [Blood Analyzer 0.1.2](https://github.com/sharifhsn/blood-analyzer/releases/tag/v0.1.2) with its matching standard library using curl and tar. The launcher checks the pinned SHA-256 before extraction. All three editors reuse the same versioned cache. Updates install automatically when an extension ships a newer pin. Offline mode (`BLOOD_OFFLINE=1`) and `BLOOD_AUTO_DOWNLOAD=0` allow cached copies only. Unsupported platforms and failed downloads fall back to official Blood. After a failed download, wait 30 seconds before restarting the servers to retry.
 
-On startup, Editor Tools briefly launches the selected server without opening a project to check its capabilities. The tested fork takes over completion, signature help, type hints, rename, references, highlighting, semantic tokens and live lint. Its completion list replaces the companion’s suggestions and snippets. Formatting, call hierarchy, type and implementation navigation, custom rewrites and tasks stay available. Compiler-backed rename can refuse edits while the workspace has errors. If the executable fails to start, unset the variable and restart.
+- Hover over a function to inspect possible reads, mutations and returned borrows. Analyzer also adds inline summaries for up to 24 functions per inlay request. Set `BLOOD_OWNERSHIP_HINTS=0` to keep just the native hints. Missing data does not imply a function is pure.
+- Analyzer targets Blood 0.0.21. Editor Tools warns if the root manifest pins another version. Builds, tests and debugging still use official Blood. No project pins are changed.
+- Both modes defer workspace indexing until needed. Workspace symbol search adds fuzzy matches such as `mard` for `mark_all_read`. Open buffers take precedence over disk.
+- Windows x64 can download the experimental official Blood 0.0.21 ZIP using system curl and tar. Analyzer has no Windows package.
 
-[Build the tested fork](https://github.com/shardmods/blood-editor-tools/tree/69fbd3e336f47a19da558e8bc5d648a8a2e9ca86#build-the-tested-fork)
+For a local server, set `BLOOD_SHARIFHSN_LSP` to an absolute executable path. It overrides the toggle. Unset it and restart to resume normal selection. Leave `BLOOD_EXECUTABLE` pointing to official Blood.
 
-## Workspace editing in 0.5
+On startup, Editor Tools briefly launches the selected server without opening a project to check its capabilities. The tested fork takes over completion, signature help, type hints, rename, references, highlighting, semantic tokens and live lint. Its completion list replaces the companion’s suggestions and snippets. Formatting, call hierarchy, type and implementation navigation, custom rewrites and tasks stay available. Compiler-backed rename can refuse edits while the workspace has errors. If a custom executable fails to start, unset its override and restart.
 
-[Blood Editor Tools](https://github.com/shardmods/blood-editor-tools/tree/69fbd3e336f47a19da558e8bc5d648a8a2e9ca86) ships with the extension. It runs alongside the native server.
+[Build the tested fork](https://github.com/shardmods/blood-editor-tools/tree/fdc850550756bc8094b005ca1d58b7bae8e1bf87#build-the-tested-fork)
+
+## Workspace editing
+
+[Blood Editor Tools](https://github.com/shardmods/blood-editor-tools/tree/fdc850550756bc8094b005ca1d58b7bae8e1bf87) ships with the extension. It runs alongside the native server.
 
 - Rename a function, constant or named type across files. The server checks closed files and unsaved buffers and refuses ambiguous edits. Review changes before saving. Dynamic dispatch, aliases and complex scopes can escape the source index.
 - Complete attributes, derive lists, types, service requirements, providers, failures, struct fields and typed enum variants.

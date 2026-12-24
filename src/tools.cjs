@@ -4,7 +4,269 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { fileURLToPath, pathToFileURL } = require("node:url");
-const actions = null, compiler = () => resolvedCompiler, forkServer = () => process.env.BLOOD_SHARIFHSN_LSP;
+const actions = null;
+const { compiler, forkServer, status } = ((module) => {
+"use strict";
+const fs = require("node:fs");
+const path = require("node:path");
+const { homedir } = require("node:os");
+const { spawn, spawnSync } = require("node:child_process");
+const downloads = ((module) => {
+"use strict";
+const fs = require("node:fs");
+const path = require("node:path");
+const { spawnSync } = require("node:child_process");
+const { createHash } = require("node:crypto");
+const base = path.join(require("node:os").homedir(), ".cache", "blood-editors");
+
+// Update the server, its matching store and the trusted release hashes together.
+const analyzerVersion = "0.1.2";
+const compilerVersion = "0.0.21";
+const hashes = {
+  "linux-x64":
+    "14aeea40e2040a0741f7e5288efc8451e8e5171ca24565f316b732998870d4ac",
+  "darwin-arm64":
+    "ece561cba7e403962b794c18a97057dcc3b27828a582c0c42405b3f896956fab",
+};
+function release(platform, official = false) {
+  if (official && platform === "win32-x64")
+    return {
+      url: `https://github.com/anomalyco/blood/releases/download/v${compilerVersion}/blood-${compilerVersion}-windows-x86_64.zip`,
+      hash: "14a9f40f751ad9c623b910f37febeb1b6077b25432b237b0650890751e27f664",
+      dir: path.join(base, "windows", compilerVersion),
+      binary: "bin/blood.exe",
+      store: "share/blood/std-store/sysroot.k2",
+    };
+  if (official) {
+    const asset = {
+      "linux-x64": [
+        "linux-x86_64",
+        "d04da5052614a835d88a8b8f8e6a49d1a0351bdb8d20b0428f71d397247ab53c",
+      ],
+      "linux-arm64": [
+        "linux-arm64",
+        "6b64e1616218c160e4d42788cf559bff881f454b457e60e7df96f60ffa298870",
+      ],
+      "darwin-arm64": [
+        "macos-arm64",
+        "6e9ab48ee402bbec2d22ac5fcf414ab01d2fe5faec5a52c6204df1d299245f5a",
+      ],
+    }[platform];
+    if (!asset) return null;
+    return {
+      url: `https://github.com/anomalyco/blood/releases/download/v${compilerVersion}/blood-${compilerVersion}-${asset[0]}.tar.gz`,
+      hash: asset[1],
+      dir: path.join(base, "toolchains", "v" + compilerVersion),
+      binary: "blood",
+      store: "std-store/sysroot.k2",
+    };
+  }
+  if (!hashes[platform]) return null;
+  return {
+    url: `https://github.com/sharifhsn/blood-analyzer/releases/download/v${analyzerVersion}/blood-analyzer-${platform}.tar.gz`,
+    hash: hashes[platform],
+    dir: path.join(base, "analyzer", platform, analyzerVersion),
+    binary: "blood-analyzer",
+    store: "std-store/sysroot.k2",
+  };
+}
+function offline() {
+  return (
+    ["true", "1"].includes(process.env.BLOOD_OFFLINE) ||
+    process.env.BLOOD_AUTO_DOWNLOAD === "0"
+  );
+}
+function run(command, args) {
+  const result = spawnSync(command, args, {
+    timeout: 150000,
+    windowsHide: true,
+  });
+  if (result.status !== 0)
+    throw Error(
+      command +
+        " failed: " +
+        (result.error || result.stderr.toString().slice(-300)),
+    );
+}
+function verify(file, expected) {
+  const hash = createHash("sha256"),
+    buffer = Buffer.alloc(1024 * 1024);
+  const fd = fs.openSync(file, "r");
+  try {
+    let n;
+    while ((n = fs.readSync(fd, buffer))) hash.update(buffer.subarray(0, n));
+  } finally {
+    fs.closeSync(fd);
+  }
+  if (hash.digest("hex") !== expected)
+    throw Error("Blood download checksum mismatch");
+}
+function ready(spec, dir = spec.dir) {
+  try {
+    for (const name of [
+      spec.binary,
+      spec.store,
+      ...(spec.binary === "blood-analyzer" ? ["blood"] : []),
+    ]) {
+      const file = path.join(dir, name);
+      if (!fs.lstatSync(file).isFile()) return null;
+      fs.accessSync(
+        file,
+        name === spec.store ? fs.constants.R_OK : fs.constants.X_OK,
+      );
+    }
+    return path.join(dir, spec.binary);
+  } catch {
+    return null;
+  }
+}
+// Both editor clients may launch together. Elect a single downloader and
+// publish only complete installations via a same-filesystem rename.
+function install(spec) {
+  if (!spec) throw Error("No prebuilt release for this platform");
+  const cached = ready(spec);
+  if (cached) return cached;
+  if (offline()) throw Error("Downloads disabled and no cached release");
+  const parent = path.dirname(spec.dir),
+    lock = spec.dir + ".lock";
+  fs.mkdirSync(parent, { recursive: true, mode: 0o700 });
+  const until = Date.now() + 315000;
+  for (;;) {
+    try {
+      fs.mkdirSync(lock);
+      break;
+    } catch (e) {
+      if (e.code !== "EEXIST" || Date.now() > until) throw e;
+      const stat = fs.statSync(lock, { throwIfNoEntry: false });
+      if (stat && Date.now() - stat.mtimeMs > 310000) {
+        try {
+          fs.rmdirSync(lock);
+        } catch {}
+      }
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 150);
+    }
+  }
+  // If the other client just failed, both must fall back together.
+  const failed = spec.dir + ".failed";
+  let tmp;
+  try {
+    const existing = ready(spec);
+    if (existing) return existing;
+    const last = fs.statSync(failed, { throwIfNoEntry: false });
+    if (last && Date.now() - last.mtimeMs < 30000)
+      throw Error("Download failed recently. Retry in 30 seconds.");
+    tmp = fs.mkdtempSync(path.join(parent, ".stage-"));
+    const archive = path.join(tmp, path.basename(spec.url)),
+      dest = path.join(tmp, "out");
+    fs.mkdirSync(dest);
+    run("curl", [
+      "-q",
+      "--proto",
+      "=https",
+      "-fsSL",
+      "--max-time",
+      "140",
+      "-o",
+      archive,
+      spec.url,
+    ]);
+    verify(archive, spec.hash);
+    run("tar", ["-xf", archive, "-C", dest]);
+    if (!ready(spec, dest)) throw Error("Incomplete Blood archive");
+    if (fs.existsSync(spec.dir))
+      fs.renameSync(spec.dir, path.join(tmp, "incomplete"));
+    fs.renameSync(dest, spec.dir);
+    fs.rmSync(failed, { force: true });
+    return path.join(spec.dir, spec.binary);
+  } catch (error) {
+    if (tmp) fs.writeFileSync(failed, "");
+    throw error;
+  } finally {
+    fs.rmdirSync(lock);
+    if (tmp) fs.rmSync(tmp, { recursive: true, force: true });
+  }
+}
+module.exports = { release, install, ready, offline, verify, compilerVersion };
+
+return module.exports;})({exports:{}});
+const platform = process.platform + "-" + process.arch;
+const official = downloads.release(platform, true);
+const analyzer = downloads.release(platform);
+const optedIn = () =>
+  process.env.BLOOD_ANALYZER === "1" || process.argv[2] === "--analyzer";
+let warning, managedAnalyzer;
+const home = homedir();
+const exe = process.platform === "win32" ? "blood.exe" : "blood";
+const managed = path.join(home, ".blood", "toolchains");
+const cache = path.join(home, ".cache", "blood-editors");
+
+function executable(file) {
+  try {
+    fs.accessSync(file, fs.constants.X_OK);
+    return fs.statSync(file).isFile();
+  } catch {
+    return false;
+  }
+}
+function versions(base = managed) {
+  if (!fs.existsSync(base)) return [];
+  return fs
+    .readdirSync(base)
+    .filter(
+      (v) => /^v\d+\.\d+\.\d+$/.test(v) && executable(path.join(base, v, exe)),
+    )
+    .sort((a, b) => b.localeCompare(a, "en", { numeric: true }))
+    .map((v) => v.slice(1));
+}
+function compiler() {
+  const env = process.env;
+  if (env.BLOOD_EXECUTABLE)
+    return env.BLOOD_EXECUTABLE.replace(/^~\//, home + "/");
+  const dirs = [
+    ...(env.PATH || "").split(path.delimiter).filter(path.isAbsolute),
+    path.join(env.BLOOD_HOME || path.join(home, ".blood"), "bin"),
+    ...[".blood/bin", ".blood/default", ".local/bin", ".local/blood"].map((d) =>
+      path.join(home, d),
+    ),
+  ];
+  for (const dir of dirs) {
+    const file = path.join(dir, exe);
+    if (executable(file)) return file;
+  }
+  if (process.platform === "win32")
+    return official && downloads.ready(official);
+  const base = path.join(cache, "toolchains");
+  const version = versions(base)[0];
+  return version ? path.join(base, "v" + version, exe) : null;
+}
+function forkServer() {
+  warning = undefined;
+  managedAnalyzer = false;
+  const file = process.env.BLOOD_SHARIFHSN_LSP;
+  if (file && path.isAbsolute(file) && executable(file)) return file;
+  if (!optedIn()) return null;
+  try {
+    const bin = downloads.install(analyzer);
+    const probe = spawnSync(bin, ["--version"], {
+      timeout: 5000,
+      windowsHide: true,
+    });
+    if (probe.status !== 0) throw Error("Analyzer could not start");
+    managedAnalyzer = true;
+    return bin;
+  } catch (e) {
+    warning = "Blood Analyzer unavailable. Using official Blood. " + e.message;
+    console.error(warning);
+    return null;
+  }
+}
+function status() {
+  return {
+    warning,
+    version: managedAnalyzer ? downloads.compilerVersion : null,
+  };
+}
+return {compiler, forkServer, status};})({});
 const docs = new Map(),
   index = new Map();
 const keywords =
@@ -274,11 +536,87 @@ function disk(uri) {
       symbolsByName = null;
       return;
     }
-    update(uri, fs.readFileSync(file, "utf8"), false);
+    const text = fs.readFileSync(file, "utf8");
+    if (files.get(uri)?.source !== text) update(uri, text, false);
   } catch {
     index.delete(uri);
     files.delete(uri);
     symbolsByName = null;
+  }
+}
+let indexing;
+function ensureIndex(method) {
+  if (
+    root &&
+    /^(workspace\/symbol|callHierarchy\/.*|textDocument\/(completion|signatureHelp|references|implementation|typeDefinition|prepareCallHierarchy|inlayHint|codeAction|rename|prepareRename))$/.test(
+      method,
+    )
+  )
+    return (indexing ??= workspace(root).catch((e) =>
+      console.error(e.message),
+    ));
+}
+function fuzzySymbols(query) {
+  const needle = query.trim().toLowerCase();
+  if (!needle || needle.length > 128) return [];
+  const matches = [];
+  for (const file of files.values()) {
+    for (const d of file.declarations) {
+      const name = d.name.toLowerCase();
+      // Native workspace symbols already cover literal substring matches.
+      if (name.includes(needle)) continue;
+      let i = 0,
+        cost = 0;
+      for (const c of needle) {
+        const at = name.indexOf(c, i);
+        if (at < 0) {
+          i = -1;
+          break;
+        }
+        cost += (at - i) * (i === 0 ? 4 : 1);
+        i = at + 1;
+      }
+      if (i !== -1)
+        matches.push({
+          cost,
+          symbol: {
+            name: d.name,
+            containerName: d.ns,
+            kind:
+              { fn: 12, struct: 23, enum: 10, trait: 11, const: 14 }[d.kind] ||
+              5,
+            location: { uri: d.uri, range: d.range },
+          },
+        });
+    }
+  }
+  return matches
+    .sort(
+      (a, b) => a.cost - b.cost || a.symbol.name.localeCompare(b.symbol.name),
+    )
+    .slice(0, 100)
+    .map((m) => m.symbol);
+}
+function pinWarning(uri, version) {
+  if (!version || !uri?.startsWith("file:")) return;
+  for (const name of ["workspace.blood", "package.blood"]) {
+    try {
+      const file = path.join(fileURLToPath(uri), name);
+      if (fs.statSync(file).size > 524288) continue;
+      const text = fs.readFileSync(file, "utf8");
+      const match = /\btoolchain\s*:\s*"v?(\d+\.\d+\.\d+)"/.exec(
+        text.replace(/\/\/[^\n]*/g, ""),
+      );
+      if (match && match[1] !== version)
+        return (
+          "Blood Analyzer targets Blood " +
+          version +
+          ". This project pins " +
+          match[1] +
+          ". Diagnostics may differ from builds."
+        );
+      return;
+    } catch {}
   }
 }
 async function workspace(root) {
@@ -382,7 +720,9 @@ function loadLibrary() {
     try {
       const file = path.join(
         path.dirname(fs.realpathSync(bin)),
-        "share/skill/std.sig",
+        bin.endsWith("blood.exe")
+          ? "../share/blood/skill/std.sig"
+          : "share/skill/std.sig",
       );
       const stat = fs.statSync(file);
       if (stat.isFile() && stat.size < 4 * 1024 * 1024) {
@@ -588,6 +928,7 @@ function handle(method, p = {}) {
     return null;
   }
   if (method === "initialize") {
+    indexing = undefined;
     root = p.rootUri || p.workspaceFolders?.[0]?.uri;
     snippets =
       !!p.capabilities?.textDocument?.completion?.completionItem
@@ -595,8 +936,8 @@ function handle(method, p = {}) {
     const native = forkCapabilities();
     forkLint = Boolean(
       native.referencesProvider &&
-        native.completionProvider &&
-        native.inlayHintProvider,
+      native.completionProvider &&
+      native.inlayHintProvider,
     );
     forkFixes = Boolean(native.codeActionProvider);
     const response = {
@@ -606,6 +947,7 @@ function handle(method, p = {}) {
           legend: { tokenTypes: legend, tokenModifiers: ["declaration"] },
           full: true,
         },
+        workspaceSymbolProvider: true,
         referencesProvider: true,
         documentHighlightProvider: true,
         renameProvider: { prepareProvider: true },
@@ -652,9 +994,16 @@ function handle(method, p = {}) {
   }
   if (method === "initialized") {
     loadLibrary();
-    if (root) workspace(root).catch(() => {});
+    const state = status();
+    const warning = state.warning || pinWarning(root, state.version);
+    if (warning)
+      sendMessage?.({
+        method: "window/showMessage",
+        params: { type: 2, message: warning },
+      });
     return;
   }
+  if (method === "workspace/symbol") return fuzzySymbols(p.query || "");
   if (method === "workspace/didChangeWatchedFiles") {
     for (const f of p.changes) if (f.uri.endsWith(".blood")) disk(f.uri);
     return;
@@ -861,6 +1210,8 @@ function serve() {
     if (!method) return;
     if (method === "exit") process.exit(0);
     try {
+      const scan = ensureIndex(method);
+      if (scan) await scan;
       const result =
         method === "workspace/executeCommand" &&
         params.command === "blood.debug"
@@ -1926,5 +2277,7 @@ module.exports = {
   handle,
   position,
   workspace,
+  pinWarning,
+  ensureIndex,
   readLibrary,
 };

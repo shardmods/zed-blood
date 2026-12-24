@@ -76,43 +76,7 @@ impl zed::Extension for Blood {
         worktree: &zed::Worktree,
     ) -> zed::Result<zed::Command> {
         let mut env = worktree.shell_env();
-        // Keep both launchers in agreement about which server owns rename,
-        // completion and semantic tokens. A fork never changes the task CLI.
-        let fork = env
-            .iter()
-            .find(|(k, _)| k == "BLOOD_SHARIFHSN_LSP")
-            .map(|(_, v)| v)
-            .filter(|v| Path::new(v).is_absolute())
-            .and_then(|v| worktree.which(v));
-        env.retain(|(k, _)| k != "BLOOD_SHARIFHSN_LSP");
-        if let Some(command) = fork {
-            if id.as_ref() == "blood" {
-                return Ok(zed::Command {
-                    command,
-                    args: vec!["lsp".into()],
-                    env,
-                });
-            }
-            env.push(("BLOOD_SHARIFHSN_LSP".into(), command));
-        }
-        if id.as_ref() == "blood-tools" {
-            if let Some(path) = LspSettings::for_worktree("blood", worktree)?
-                .binary
-                .and_then(|binary| binary.path)
-            {
-                env.retain(|(key, _)| key != "BLOOD_EXECUTABLE");
-                env.push(("BLOOD_EXECUTABLE".into(), path));
-            }
-            return Ok(zed::Command {
-                command: worktree
-                    .which("node")
-                    .map(Ok)
-                    .unwrap_or_else(zed::node_binary_path)?,
-                args: vec!["-e".into(), include_str!("tools.cjs").into()],
-                env,
-            });
-        }
-        let settings = LspSettings::for_worktree(id.as_ref(), worktree)?;
+        let settings = LspSettings::for_worktree("blood", worktree)?;
         let binary = settings.binary.unwrap_or(zed::settings::CommandSettings {
             path: None,
             arguments: None,
@@ -121,6 +85,53 @@ impl zed::Extension for Blood {
         if let Some(overrides) = binary.env {
             env.retain(|(key, _)| !overrides.contains_key(key));
             env.extend(overrides);
+        }
+        let config = settings.settings.as_ref();
+        if let Some(enabled) = config.and_then(|s| s["analyzer"].as_bool()) {
+            env.retain(|(key, _)| key != "BLOOD_ANALYZER");
+            env.push((
+                "BLOOD_ANALYZER".into(),
+                if enabled { "1" } else { "0" }.into(),
+            ));
+        }
+        if config.and_then(|s| s["autoDownload"].as_bool()) == Some(false) {
+            env.retain(|(key, _)| key != "BLOOD_AUTO_DOWNLOAD");
+            env.push(("BLOOD_AUTO_DOWNLOAD".into(), "0".into()));
+        }
+        let helper = id.as_ref() == "blood-tools";
+        let windows = matches!(zed::current_platform(), (zed::Os::Windows, _));
+        let analyzer = env.iter().any(|(k, v)| k == "BLOOD_ANALYZER" && v == "1");
+        if helper || windows || analyzer {
+            if let Some(path) = binary.path {
+                env.retain(|(key, _)| key != "BLOOD_EXECUTABLE");
+                env.push(("BLOOD_EXECUTABLE".into(), path));
+            }
+            let script = if helper {
+                include_str!(concat!(env!("OUT_DIR"), "/tools.js"))
+            } else {
+                include_str!(concat!(env!("OUT_DIR"), "/compiler.js"))
+            };
+            return Ok(zed::Command {
+                command: worktree
+                    .which("node")
+                    .map(Ok)
+                    .unwrap_or_else(zed::node_binary_path)?,
+                args: vec!["-e".into(), script.into()],
+                env,
+            });
+        }
+        if let Some(command) = env
+            .iter()
+            .find(|(k, _)| k == "BLOOD_SHARIFHSN_LSP")
+            .map(|(_, v)| v)
+            .filter(|v| Path::new(v).is_absolute())
+            .and_then(|v| worktree.which(v))
+        {
+            return Ok(zed::Command {
+                command,
+                args: vec!["lsp".into()],
+                env,
+            });
         }
         let get = |key: &str| {
             env.iter()
@@ -152,6 +163,7 @@ impl zed::Extension for Blood {
                 .as_ref()
                 .and_then(|s| s["autoDownload"].as_bool())
                 == Some(false)
+                || get("BLOOD_AUTO_DOWNLOAD") == Some("0")
                 || matches!(get("BLOOD_OFFLINE"), Some("1" | "true"));
             let dir = if offline {
                 cached().ok_or(
